@@ -1,0 +1,18 @@
+# Database lokal & data keuangan pribadi (jangan di-push ke GitHub)
+database/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+
+# Folder proyek lain yang tidak terkait
+arduino_tanah_longsor/
+
+# Dependencies & environment
+node_modules/
+.env
+.env.*
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,14 @@
+{
+  "name": "aplikasi-pembukuan-kas-keuangan",
+  "version": "1.0.0",
+  "description": "Sistem Aplikasi Pembukuan Kas Keuangan Pribadi & Harian (Buku Kas Umum, Multi-Akun, Rekonsiliasi & Laporan Terintegrasi)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --no-warnings server.js",
+    "test": "node --no-warnings --test test/accounting.test.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}
+

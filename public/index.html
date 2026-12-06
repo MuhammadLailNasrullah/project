@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <title>SiKas Akurat — Pembukuan Kas Keuangan &amp; Proteksi Keamanan</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Top Header Navigation -->
+  <header class="app-header no-print">
+    <div class="header-container">
+      <div class="brand">
+        <div class="brand-logo">🛡️</div>
+        <div>
+          <h1 class="brand-title">SiKas Akurat</h1>
+          <p class="brand-subtitle">Pembukuan Kas Masuk/Keluar, Laporan Terintegrasi &amp; Proteksi Siber</p>
+        </div>
+      </div>
+
+      <div class="quick-actions">
+        <button class="btn btn-success" id="btnQuickIn" type="button">
+          <span>＋</span> Kas Masuk
+        </button>
+        <button class="btn btn-danger" id="btnQuickOut" type="button">
+          <span>－</span> Kas Keluar
+        </button>
+        <button class="btn btn-secondary" id="btnQuickTransfer" type="button">
+          <span>🔄</span> Mutasi Akun
+        </button>
+        <button class="btn btn-outline" id="btnQuickReconcile" type="button">
+          <span>⚖️</span> Rekonsiliasi
+        </button>
+        <button class="btn btn-outline" id="btnOpenClearHeader" type="button" title="Hapus data salah atau data > 1 bulan">
+          <span>🧹</span> Clear Data
+        </button>
+        <button class="btn btn-outline" id="btnMobileAccess" type="button" title="Tautan Akses Handphone Pribadi">
+          <span>📱</span> Akses HP
+        </button>
+        <button class="btn btn-outline hidden" id="btnLockNow" type="button" title="Kunci aplikasi sekarang">
+          <span>🔒</span> Kunci
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Navigation Tabs (Desktop) -->
+    <div class="nav-tabs-wrapper">
+      <nav class="nav-tabs" role="tablist">
+        <button class="nav-tab active" data-tab="tab-bku" type="button">
+          📖 Buku Kas Umum (BKU)
+        </button>
+        <button class="nav-tab" data-tab="tab-accounts" type="button">
+          🏦 Saldo &amp; Rekonsiliasi Akun
+        </button>
+        <button class="nav-tab" data-tab="tab-reports" type="button">
+          📊 Laporan Keuangan Terintegrasi
+        </button>
+        <button class="nav-tab" data-tab="tab-settings" type="button">
+          🛡️ Keamanan &amp; Pengaturan
+        </button>
+      </nav>
+      <div class="verification-pill" id="headerSecurityBadge" title="Dilindungi WAF Anti-SQLi, Anti-PHP2Shell & Isolasi Jaringan Lokal">
+        <span class="dot-verified"></span> WAF &amp; Anti-SQLi Aktif • Saldo Terverifikasi
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- Global Account Cards Strip (Pemisahan Saldo per Akun) -->
+    <section class="accounts-strip-section no-print">
+      <div class="section-header-inline">
+        <div>
+          <h2 class="section-title-sm">Posisi Saldo Kas, Bank &amp; E-Wallet</h2>
+          <p class="section-desc-sm">Ketuk kartu akun untuk memfilter Buku Kas Umum &amp; Laporan</p>
+        </div>
+        <button class="btn btn-sm btn-outline" id="btnAddAccountStrip" type="button">+ Akun Baru</button>
+      </div>
+      <div class="account-cards-grid" id="accountCardsContainer">
+        <!-- Rendered dynamically by app.js -->
+      </div>
+    </section>
+
+    <!-- Shared Filter Bar for BKU & Reports (Collapsible on Mobile) -->
+    <section class="filter-bar-card no-print" id="sharedFilterBar">
+      <div class="filter-mobile-header">
+        <div class="filter-presets">
+          <span class="preset-label">Periode:</span>
+          <button class="preset-btn active" data-preset="this_month" type="button">Bulan Ini</button>
+          <button class="preset-btn" data-preset="today" type="button">Hari Ini</button>
+          <button class="preset-btn" data-preset="last_7_days" type="button">7 Hari</button>
+          <button class="preset-btn" data-preset="last_month" type="button">Bulan Lalu</button>
+          <button class="preset-btn" data-preset="this_year" type="button">Tahun Ini</button>
+          <button class="preset-btn" data-preset="all" type="button">Semua</button>
+        </div>
+        <button class="btn btn-sm btn-outline mobile-filter-toggle" id="btnToggleMobileFilter" type="button">
+          🔍 Filter Detail
+        </button>
+      </div>
+
+      <div class="filter-controls-grid" id="filterControlsBody">
+        <div class="form-group-compact">
+          <label for="filterAccount">Akun Kas / Bank</label>
+          <select id="filterAccount">
+            <option value="">Semua Akun (Gabungan)</option>
+          </select>
+        </div>
+
+        <div class="form-group-compact">
+          <label for="filterStartDate">Dari Tanggal</label>
+          <input type="date" id="filterStartDate" />
+        </div>
+
+        <div class="form-group-compact">
+          <label for="filterEndDate">Sampai Tanggal</label>
+          <input type="date" id="filterEndDate" />
+        </div>
+
+        <div class="form-group-compact">
+          <label for="filterType">Jenis Aliran Kas</label>
+          <select id="filterType">
+            <option value="">Semua Mutasi</option>
+            <option value="IN">Kas Masuk (Pemasukan)</option>
+            <option value="OUT">Kas Keluar (Pengeluaran)</option>
+            <option value="TRANSFER">Mutasi / Transfer Antar Akun</option>
+          </select>
+        </div>
+
+        <div class="form-group-compact">
+          <label for="filterCategory">Kategori</label>
+          <select id="filterCategory">
+            <option value="">Semua Kategori</option>
+          </select>
+        </div>
+
+        <div class="form-group-compact">
+          <label for="filterSearch">Cari Uraian / No. Ref</label>
+          <input type="search" id="filterSearch" placeholder="Ketik kata kunci..." />
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: BUKU KAS UMUM (BKU) & MUTASI HARIAN                           -->
+    <!-- =================================================================== -->
+    <section class="tab-panel active" id="tab-bku">
+      <!-- Summary KPI Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-opening">
+          <div class="kpi-label">Saldo Awal Periode</div>
+          <div class="kpi-value" id="kpiOpeningBalance">Rp 0</div>
+          <div class="kpi-sub" id="kpiOpeningSub">Akumulasi sebelum periode</div>
+        </div>
+
+        <div class="kpi-card kpi-in">
+          <div class="kpi-label">Total Kas Masuk</div>
+          <div class="kpi-value text-success" id="kpiPureIncome">Rp 0</div>
+          <div class="kpi-sub" id="kpiDebitSub">Total Debit BKU: Rp 0</div>
+        </div>
+
+        <div class="kpi-card kpi-out">
+          <div class="kpi-label">Total Kas Keluar</div>
+          <div class="kpi-value text-danger" id="kpiPureExpense">Rp 0</div>
+          <div class="kpi-sub" id="kpiCreditSub">Total Kredit BKU: Rp 0</div>
+        </div>
+
+        <div class="kpi-card kpi-closing">
+          <div class="kpi-label">Saldo Akhir (Berjalan)</div>
+          <div class="kpi-value text-primary" id="kpiClosingBalance">Rp 0</div>
+          <div class="kpi-sub" id="kpiNetCashflowSub">Surplus/Defisit: Rp 0</div>
+        </div>
+      </div>
+
+      <!-- BKU Ledger Card -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Buku Kas Umum (Mutasi &amp; Saldo Berjalan Otomatis)</h2>
+            <p class="card-subtitle" id="bkuSubtitle">Perhitungan saldo berjalan akurat setiap transaksi</p>
+          </div>
+          <div class="card-actions" style="flex-wrap: wrap;">
+            <button class="btn btn-sm btn-danger hidden" id="btnDeleteSelectedTx" type="button">
+              🗑️ Hapus Data Salah Terpilih (<span id="selectedTxCount">0</span>)
+            </button>
+            <button class="btn btn-sm btn-outline" id="btnOpenClearBku" type="button">
+              🧹 Clear Data (&gt;1 Bln / Salah)
+            </button>
+            <button class="btn btn-sm btn-outline" id="btnExportCsvBku" type="button">📥 CSV / Excel</button>
+            <button class="btn btn-sm btn-primary" id="btnExportPdfBku" type="button">📄 Export PDF</button>
+            <button class="btn btn-sm btn-secondary" id="btnSwitchToReport" type="button">📊 Laporan Bulanan/Tahunan</button>
+          </div>
+        </div>
+
+        <!-- Mobile Card Feed View (Otomatis aktif di layar Handphone) -->
+        <div class="mobile-bku-feed" id="mobileBkuFeed">
+          <!-- Diisi otomatis oleh app.js untuk layar HP -->
+        </div>
+
+        <!-- Desktop Table View -->
+        <div class="table-responsive desktop-bku-table-wrap">
+          <table class="ledger-table" id="bkuTable">
+            <thead>
+              <tr>
+                <th class="text-center no-print" style="width: 38px;">
+                  <input type="checkbox" id="chkSelectAllTx" title="Pilih semua transaksi untuk dihapus" />
+                </th>
+                <th style="width: 115px;">No. Ref</th>
+                <th style="width: 115px;">Tanggal &amp; Jam</th>
+                <th style="width: 155px;">Akun Kas</th>
+                <th style="width: 165px;">Kategori</th>
+                <th>Uraian / Keterangan Transaksi</th>
+                <th class="text-right" style="width: 140px;">Kas Masuk (Debit)</th>
+                <th class="text-right" style="width: 140px;">Kas Keluar (Kredit)</th>
+                <th class="text-right" style="width: 155px;">Saldo Berjalan</th>
+                <th class="text-center no-print" style="width: 90px;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="bkuTableBody"></tbody>
+            <tfoot id="bkuTableFoot"></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: PEMISAHAN SALDO & REKONSILIASI AKUN                          -->
+    <!-- =================================================================== -->
+    <section class="tab-panel" id="tab-accounts">
+      <div class="two-col-layout">
+        <!-- Left Column: Daftar Akun & Posisi Saldo Detail -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Daftar Akun Kas, Bank &amp; E-Wallet</h2>
+              <p class="card-subtitle">Pemisahan saldo masing-masing tempat penyimpanan uang secara akurat</p>
+            </div>
+            <button class="btn btn-sm btn-primary" id="btnOpenAddAccount" type="button">+ Tambah Akun</button>
+          </div>
+          <div class="table-responsive">
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th>Kode &amp; Nama Akun</th>
+                  <th>Jenis</th>
+                  <th class="text-right">Saldo Awal</th>
+                  <th class="text-right">Total Debit (+)</th>
+                  <th class="text-right">Total Kredit (-)</th>
+                  <th class="text-right">Saldo Saat Ini</th>
+                  <th class="text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="accountsDetailTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Right Column: Form Rekonsiliasi / Opname Kas Fisik -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">⚖️ Rekonsiliasi &amp; Cek Fisik Saldo Akun</h2>
+              <p class="card-subtitle">Cocokkan saldo di aplikasi dengan uang fisik di dompet atau mutasi rekening</p>
+            </div>
+          </div>
+          <form id="reconcileForm" class="form-stack">
+            <div class="form-group">
+              <label for="reconAccountId">Pilih Akun yang Direkonsiliasi</label>
+              <select id="reconAccountId" required></select>
+            </div>
+
+            <div class="recon-comparison-box">
+              <div class="recon-metric">
+                <span class="recon-metric-label">Saldo Tercatat di Sistem</span>
+                <strong class="recon-metric-val" id="reconSystemBalanceDisplay">Rp 0</strong>
+              </div>
+              <div class="recon-metric">
+                <span class="recon-metric-label">Selisih (Fisik - Sistem)</span>
+                <strong class="recon-metric-val" id="reconDiffDisplay">Rp 0 (Cocok)</strong>
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="reconDate">Tanggal Cek / Opname</label>
+                <input type="date" id="reconDate" required />
+              </div>
+              <div class="form-group">
+                <label for="reconActualBalance">Saldo Fisik / Aktual Sebenarnya (Rp)</label>
+                <input type="number" inputmode="numeric" id="reconActualBalance" min="0" step="1" placeholder="Contoh: 1250000" required />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="reconNotes">Catatan Rekonsiliasi (Opsional)</label>
+              <input type="text" id="reconNotes" placeholder="Contoh: Cek uang tunai dompet / m-BCA" />
+            </div>
+
+            <div class="checkbox-box" id="reconAutoAdjustBox">
+              <label class="checkbox-label">
+                <input type="checkbox" id="reconAutoAdjust" checked />
+                <span>
+                  <strong>Sesuaikan Saldo Otomatis jika ada selisih</strong>
+                  <small>Otomatis membuat transaksi Penyesuaian Rekonsiliasi di Buku Kas Umum agar saldo sistem sama persis dengan saldo aktual.</small>
+                </span>
+              </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Simpan Hasil Rekonsiliasi</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Riwayat Rekonsiliasi -->
+      <div class="card" style="margin-top: 1.25rem;">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Riwayat Rekonsiliasi Saldo</h2>
+            <p class="card-subtitle">Bukti audit pengecekan kesesuaian saldo sistem dengan saldo riil</p>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th>Waktu Cek</th>
+                <th>Tanggal Rekonsiliasi</th>
+                <th>Akun Kas/Bank</th>
+                <th class="text-right">Saldo Sistem</th>
+                <th class="text-right">Saldo Fisik/Aktual</th>
+                <th class="text-right">Selisih</th>
+                <th>Status</th>
+                <th>Catatan</th>
+              </tr>
+            </thead>
+            <tbody id="reconciliationHistoryBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: LAPORAN KEUANGAN TERINTEGRASI (SIAP CETAK / PDF / EXCEL)      -->
+    <!-- =================================================================== -->
+    <section class="tab-panel" id="tab-reports">
+      <!-- Panel Export PDF Laporan Perbulan & Pertahun -->
+      <div class="card no-print" style="margin-bottom: 1rem; border-left: 4px solid #2563eb;">
+        <div class="card-header" style="padding: 0.85rem 1.25rem;">
+          <div>
+            <h2 class="card-title">📄 Pusat Export PDF Laporan Perbulan &amp; Pertahun</h2>
+            <p class="card-subtitle">Unduh file PDF resmi untuk laporan bulanan, laporan tahunan (12 bulan), atau periode aktif</p>
+          </div>
+          <button class="btn btn-sm btn-outline" id="btnOpenClearReport" type="button">🧹 Clear Data (&gt;1 Bulan / Salah)</button>
+        </div>
+
+        <div class="pdf-export-bar">
+          <!-- Export Bulanan -->
+          <div class="pdf-export-group">
+            <label for="exportMonthPicker">📅 Pilih Laporan Perbulan:</label>
+            <div class="pdf-input-row">
+              <input type="month" id="exportMonthPicker" />
+              <button class="btn btn-sm btn-outline" id="btnViewMonthReport" type="button" title="Tampilkan bulan ini di layar">Tampilkan</button>
+              <button class="btn btn-sm btn-primary" id="btnExportMonthlyPdf" type="button">📄 Export PDF Bulanan</button>
+            </div>
+          </div>
+
+          <!-- Export Tahunan -->
+          <div class="pdf-export-group">
+            <label for="exportYearPicker">📆 Pilih Laporan Pertahun (12 Bulan):</label>
+            <div class="pdf-input-row">
+              <input type="number" id="exportYearPicker" min="2000" max="2100" step="1" style="width: 105px;" />
+              <button class="btn btn-sm btn-outline" id="btnViewYearReport" type="button" title="Tampilkan tahun ini di layar">Tampilkan</button>
+              <button class="btn btn-sm btn-secondary" id="btnExportYearlyPdf" type="button">📄 Export PDF Tahunan</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="report-toolbar card no-print">
+        <div class="report-toolbar-left">
+          <div class="form-group-compact">
+            <label for="reportOwnerName">Nama Pemilik / Judul Laporan</label>
+            <input type="text" id="reportOwnerName" value="Pembukuan Keuangan Pribadi & Harian" />
+          </div>
+          <div class="form-group-compact">
+            <label for="reportSignerName">Nama Penanggung Jawab (Tanda Tangan)</label>
+            <input type="text" id="reportSignerName" placeholder="Nama Anda..." value="Pengelola Kas" />
+          </div>
+        </div>
+        <div class="report-toolbar-actions">
+          <button class="btn btn-outline" id="btnExportCsvReport" type="button">📥 CSV / Excel</button>
+          <button class="btn btn-primary" id="btnDownloadActivePdf" type="button">📄 Unduh File PDF</button>
+          <button class="btn btn-outline" id="btnPrintReport" type="button">🖨️ Cetak Langsung</button>
+        </div>
+      </div>
+
+      <!-- Printable Official Report Sheet -->
+      <div class="printable-report-sheet" id="printableReportArea">
+        <div class="report-letterhead">
+          <div>
+            <div class="report-badge">LAPORAN KEUANGAN TERINTEGRASI &amp; TERVERIFIKASI</div>
+            <h1 class="report-main-title" id="printReportTitle">LAPORAN BUKU KAS UMUM &amp; POSISI SALDO</h1>
+            <p class="report-owner-subtitle" id="printOwnerSubtitle">Pembukuan Keuangan Pribadi &amp; Harian</p>
+          </div>
+          <div class="report-meta-box">
+            <div><strong>Periode Laporan:</strong> <span id="printPeriodText">-</span></div>
+            <div><strong>Cakupan Akun:</strong> <span id="printAccountScopeText">Semua Akun</span></div>
+            <div><strong>Dicetak Pada:</strong> <span id="printTimestampText">-</span></div>
+            <div><strong>Status Akurasi:</strong> <span id="printVerificationBadge" class="status-verified-text">✓ SEIMBANG &amp; AKURAT</span></div>
+          </div>
+        </div>
+
+        <div class="report-section">
+          <h3 class="report-section-title">I. RINGKASAN EKSEKUTIF ARUS KAS &amp; VERIFIKASI SALDO</h3>
+          <div class="report-summary-boxes">
+            <div class="rep-box">
+              <span class="rep-box-label">1. Saldo Awal Periode</span>
+              <strong class="rep-box-value" id="repOpening">Rp 0</strong>
+            </div>
+            <div class="rep-box">
+              <span class="rep-box-label">2. Total Kas Masuk (Debit)</span>
+              <strong class="rep-box-value text-success" id="repTotalDebit">+ Rp 0</strong>
+              <small id="repPureInNote">Pemasukan Murni: Rp 0</small>
+            </div>
+            <div class="rep-box">
+              <span class="rep-box-label">3. Total Kas Keluar (Kredit)</span>
+              <strong class="rep-box-value text-danger" id="repTotalCredit">- Rp 0</strong>
+              <small id="repPureOutNote">Pengeluaran Murni: Rp 0</small>
+            </div>
+            <div class="rep-box rep-box-highlight">
+              <span class="rep-box-label">4. Saldo Akhir Periode (1 + 2 - 3)</span>
+              <strong class="rep-box-value text-primary" id="repClosing">Rp 0</strong>
+              <small id="repNetCashflowNote">Arus Kas Bersih: Rp 0</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bagian Rekapitulasi 12 Bulan (Januari - Desember) & Export PDF Perbulan -->
+        <div class="report-section" id="repYearlyRecapSection">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
+            <h3 class="report-section-title" style="margin-bottom:0;flex:1;" id="repYearlyRecapTitle">
+              REKAPITULASI ARUS KAS PERBULAN (JANUARI – DESEMBER)
+            </h3>
+            <button type="button" class="btn btn-sm btn-secondary no-print" id="btnQuickExportYearTablePdf">
+              📄 Export PDF Laporan Tahunan Ini
+            </button>
+          </div>
+          <div class="table-responsive">
+            <table class="report-table">
+              <thead>
+                <tr>
+                  <th>Bulan</th>
+                  <th class="text-center">Jml Trx</th>
+                  <th class="text-right">Saldo Awal Bulan</th>
+                  <th class="text-right">Kas Masuk (+)</th>
+                  <th class="text-right">Kas Keluar (-)</th>
+                  <th class="text-right">Transfer Bersih</th>
+                  <th class="text-right">Saldo Akhir Bulan</th>
+                  <th class="text-center no-print" style="width: 110px;">Export PDF</th>
+                </tr>
+              </thead>
+              <tbody id="repYearlyMonthlyBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="report-section">
+          <h3 class="report-section-title">II. REKAPITULASI POSISI SALDO &amp; MUTASI PER AKUN</h3>
+          <div class="table-responsive">
+            <table class="report-table">
+              <thead>
+                <tr>
+                  <th>Kode</th>
+                  <th>Nama Akun Kas / Bank</th>
+                  <th>Jenis</th>
+                  <th class="text-right">Saldo Awal Periode</th>
+                  <th class="text-right">Pemasukan (+)</th>
+                  <th class="text-right">Pengeluaran (-)</th>
+                  <th class="text-right">Transfer Masuk</th>
+                  <th class="text-right">Transfer Keluar</th>
+                  <th class="text-right">Saldo Akhir Periode</th>
+                </tr>
+              </thead>
+              <tbody id="repAccountBreakdownBody"></tbody>
+              <tfoot id="repAccountBreakdownFoot"></tfoot>
+            </table>
+          </div>
+        </div>
+
+        <div class="report-section">
+          <h3 class="report-section-title">III. ANALISIS REALISASI PER KATEGORI</h3>
+          <div class="two-col-report">
+            <div>
+              <h4 class="sub-table-heading text-success">A. Rincian Sumber Pemasukan (Kas Masuk)</h4>
+              <table class="report-table">
+                <thead>
+                  <tr>
+                    <th>Kategori Pemasukan</th>
+                    <th class="text-center">Jml Trx</th>
+                    <th class="text-right">Total Nominal</th>
+                    <th class="text-right">Porsi (%)</th>
+                  </tr>
+                </thead>
+                <tbody id="repCategoryInBody"></tbody>
+              </table>
+            </div>
+            <div>
+              <h4 class="sub-table-heading text-danger">B. Rincian Pos Pengeluaran (Kas Keluar)</h4>
+              <table class="report-table">
+                <thead>
+                  <tr>
+                    <th>Kategori Pengeluaran</th>
+                    <th class="text-center">Jml Trx</th>
+                    <th class="text-right">Total Nominal</th>
+                    <th class="text-right">Porsi (%)</th>
+                  </tr>
+                </thead>
+                <tbody id="repCategoryOutBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="report-section">
+          <h3 class="report-section-title">IV. RINCIAN TRANSAKSI BUKU KAS UMUM (MUTASI &amp; SALDO BERJALAN)</h3>
+          <div class="table-responsive">
+            <table class="report-table">
+              <thead>
+                <tr>
+                  <th style="width: 38px;">No</th>
+                  <th style="width: 105px;">No. Ref</th>
+                  <th style="width: 95px;">Tanggal</th>
+                  <th style="width: 125px;">Akun Kas</th>
+                  <th style="width: 135px;">Kategori</th>
+                  <th>Uraian / Keterangan</th>
+                  <th class="text-right" style="width: 115px;">Debit (Masuk)</th>
+                  <th class="text-right" style="width: 115px;">Kredit (Keluar)</th>
+                  <th class="text-right" style="width: 125px;">Saldo Berjalan</th>
+                </tr>
+              </thead>
+              <tbody id="repLedgerBody"></tbody>
+              <tfoot id="repLedgerFoot"></tfoot>
+            </table>
+          </div>
+        </div>
+
+        <div class="report-signature-block">
+          <div class="sig-col">
+            <p>Catatan Verifikasi Sistem:</p>
+            <p class="sig-note">
+              Laporan ini dihasilkan secara otomatis dan terintegrasi langsung dari database Buku Kas Umum.
+              Seluruh mutasi masuk, keluar, dan transfer antar akun telah diverifikasi seimbang.
+            </p>
+          </div>
+          <div class="sig-col sig-right">
+            <p id="printSignDate">Indonesia, -</p>
+            <p>Dibuat &amp; Diperiksa Oleh,</p>
+            <div class="sig-space"></div>
+            <p class="sig-name" id="printSignerDisplay">Pengelola Kas</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 4: PUSAT KEAMANAN SIBER & PENGATURAN DATA                        -->
+    <!-- =================================================================== -->
+    <section class="tab-panel" id="tab-settings">
+      <!-- Security Shield Status Banner -->
+      <div class="card" style="margin-bottom: 1.25rem; border-left: 5px solid #16a34a;">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">🛡️ Pusat Pertahanan &amp; Keamanan Siber (WAF Aktif)</h2>
+            <p class="card-subtitle">Perlindungan berlapis terhadap SQL Injection, PHP2Shell/WebShell, XSS, Path Traversal &amp; Brute-Force</p>
+          </div>
+          <button class="btn btn-sm btn-outline" id="btnRefreshSecurity" type="button">🔄 Cek Status Keamanan</button>
+        </div>
+        <div class="security-shields-grid">
+          <div class="shield-box">
+            <span class="shield-status">✓ AKTIF</span>
+            <h4>Anti-SQL Injection (SQLi)</h4>
+            <p>100% Parameterized Prepared Statements + Pemblokiran kueri berbahaya (<code>UNION SELECT</code>, <code>DROP</code>, <code>OR 1=1</code>).</p>
+          </div>
+          <div class="shield-box">
+            <span class="shield-status">✓ AKTIF</span>
+            <h4>Anti-PHP2Shell &amp; RCE</h4>
+            <p>Pemblokiran otomatis ekstensi <code>.php</code>, <code>.sh</code>, <code>.env</code>, fungsi <code>eval/exec/system</code>, serta Whitelist File Statis ketat.</p>
+          </div>
+          <div class="shield-box">
+            <span class="shield-status">✓ AKTIF</span>
+            <h4>Isolasi Jaringan Pribadi</h4>
+            <p>Hanya menerima koneksi dari PC ini &amp; Wi-Fi/Hotspot lokal pribadi Anda. IP publik/asing otomatis ditolak (403).</p>
+          </div>
+          <div class="shield-box">
+            <span class="shield-status">✓ AKTIF</span>
+            <h4>Enkripsi PIN PBKDF2 + Brute-Force Lock</h4>
+            <p>PIN di-hash dengan PBKDF2-HMAC-SHA512 (100.000 iterasi) &amp; otomatis mengunci IP selama 5 menit jika salah PIN 5x.</p>
+          </div>
+        </div>
+
+        <div style="padding: 0 1.25rem 1.25rem;">
+          <h4 style="font-size: 0.84rem; margin-bottom: 0.45rem; color: #334155;">Log Percobaan Serangan yang Diblokir Firewall:</h4>
+          <div id="securityEventsContainer" class="security-log-box">
+            Aman — Belum ada percobaan serangan siber yang terdeteksi.
+          </div>
+        </div>
+      </div>
+
+      <div class="two-col-layout">
+        <!-- Kelola Kategori -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Kelola Kategori Pemasukan &amp; Pengeluaran</h2>
+              <p class="card-subtitle">Tambahkan kategori sesuai kebutuhan pencatatan harian Anda</p>
+            </div>
+          </div>
+
+          <form id="categoryForm" class="form-inline-add">
+            <select id="catType" required>
+              <option value="OUT">Pengeluaran (Kas Keluar)</option>
+              <option value="IN">Pemasukan (Kas Masuk)</option>
+            </select>
+            <input type="text" id="catIcon" placeholder="Ikon" maxlength="4" style="width: 70px;" value="🏷️" />
+            <input type="text" id="catName" placeholder="Nama kategori baru..." required style="flex: 1;" />
+            <button type="submit" class="btn btn-primary">+ Tambah</button>
+          </form>
+
+          <div class="table-responsive" style="margin-top: 1rem;">
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th>Kategori</th>
+                  <th>Jenis</th>
+                  <th class="text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="categoriesTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Utilitas Data & Kunci PIN -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Kunci PIN Privasi &amp; Manajemen Data</h2>
+              <p class="card-subtitle">Atur PIN khusus HP pribadi Anda atau reset data transaksi</p>
+            </div>
+          </div>
+          <div class="settings-actions-stack">
+            <div class="setting-item-box" style="flex-direction: column; align-items: stretch; background: #f8fafc;">
+              <div>
+                <h4>🔒 Kunci PIN Privasi (Khusus HP &amp; PC Pribadi Anda)</h4>
+                <p>Pasang PIN keamanan (dienkripsi PBKDF2-SHA512) agar tidak ada orang lain yang dapat membuka pembukuan Anda.</p>
+              </div>
+              <form id="pinConfigForm" style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.5rem;">
+                <input type="password" inputmode="numeric" id="cfgOldPin" placeholder="PIN Lama (jika ada)" style="padding:0.5rem 0.65rem;border:1px solid #cbd5e1;border-radius:6px;flex:1;min-width:130px;" />
+                <input type="password" inputmode="numeric" id="cfgNewPin" placeholder="PIN Baru (min 4 digit, kosongkan=hapus)" style="padding:0.5rem 0.65rem;border:1px solid #cbd5e1;border-radius:6px;flex:1;min-width:170px;" />
+                <button type="submit" class="btn btn-primary">Simpan PIN</button>
+              </form>
+            </div>
+
+            <div class="setting-item-box">
+              <div>
+                <h4>Mulai Pembukuan Kosong (Kosongkan Transaksi)</h4>
+                <p>Menghapus seluruh transaksi dan riwayat rekonsiliasi agar Anda dapat mulai mencatat dari nol.</p>
+              </div>
+              <button class="btn btn-danger" id="btnResetTransactions" type="button">🗑️ Kosongkan Transaksi</button>
+            </div>
+
+            <div class="setting-item-box">
+              <div>
+                <h4>Muat Contoh Transaksi Harian</h4>
+                <p>Mengisi contoh transaksi kas masuk, keluar, dan transfer antar akun apabila buku kas masih kosong.</p>
+              </div>
+              <button class="btn btn-outline" id="btnSeedDemo" type="button">✨ Muat Contoh Data</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =================================================================== -->
+  <!-- MOBILE BOTTOM NAVIGATION BAR (Khusus Layar Handphone)                -->
+  <!-- =================================================================== -->
+  <nav class="mobile-bottom-nav no-print" id="mobileBottomNav">
+    <button type="button" class="mob-nav-item active" data-mob-tab="tab-bku">
+      <span class="mob-nav-icon">📖</span>
+      <span class="mob-nav-label">Buku Kas</span>
+    </button>
+    <button type="button" class="mob-nav-item" data-mob-tab="tab-accounts">
+      <span class="mob-nav-icon">🏦</span>
+      <span class="mob-nav-label">Akun &amp; Cek</span>
+    </button>
+    <button type="button" class="mob-nav-fab" id="btnMobileFabAdd" title="Catat Kas Masuk / Keluar">
+      <span>＋</span>
+    </button>
+    <button type="button" class="mob-nav-item" data-mob-tab="tab-reports">
+      <span class="mob-nav-icon">📊</span>
+      <span class="mob-nav-label">Laporan</span>
+    </button>
+    <button type="button" class="mob-nav-item" data-mob-tab="tab-settings">
+      <span class="mob-nav-icon">🛡️</span>
+      <span class="mob-nav-label">Keamanan</span>
+    </button>
+  </nav>
+
+  <!-- =================================================================== -->
+  <!-- MODAL 1: TAMBAH / EDIT TRANSAKSI KAS MASUK & KELUAR                  -->
+  <!-- =================================================================== -->
+  <div class="modal-backdrop hidden" id="txModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title" id="txModalTitle">Catat Transaksi Kas</h3>
+        <button class="modal-close" data-close="txModal" type="button">&times;</button>
+      </div>
+      <form id="txForm" class="form-stack">
+        <input type="hidden" id="txId" />
+
+        <div class="tx-type-switcher">
+          <button type="button" class="tx-type-btn active-in" id="switchTypeIn" data-type="IN">
+            ＋ Kas Masuk (Pemasukan)
+          </button>
+          <button type="button" class="tx-type-btn" id="switchTypeOut" data-type="OUT">
+            － Kas Keluar (Pengeluaran)
+          </button>
+        </div>
+        <input type="hidden" id="txType" value="IN" />
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="txDate">Tanggal Transaksi</label>
+            <input type="date" id="txDate" required />
+          </div>
+          <div class="form-group">
+            <label for="txTime">Jam</label>
+            <input type="time" id="txTime" required />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="txAccountId">Akun Kas / Bank</label>
+            <select id="txAccountId" required></select>
+          </div>
+          <div class="form-group">
+            <label for="txCategoryId">Kategori</label>
+            <select id="txCategoryId" required></select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <label for="txAmount">Nominal (Rp)</label>
+            <span id="txAmountLivePreview" class="live-amount-preview">Rp 0</span>
+          </div>
+          <input type="number" inputmode="numeric" id="txAmount" min="1" step="1" placeholder="Contoh: 150000" required class="input-lg-amount" />
+          <div class="quick-amounts">
+            <button type="button" class="chip-amount" data-val="10000">10 Rb</button>
+            <button type="button" class="chip-amount" data-val="25000">25 Rb</button>
+            <button type="button" class="chip-amount" data-val="50000">50 Rb</button>
+            <button type="button" class="chip-amount" data-val="100000">100 Rb</button>
+            <button type="button" class="chip-amount" data-val="250000">250 Rb</button>
+            <button type="button" class="chip-amount" data-val="500000">500 Rb</button>
+            <button type="button" class="chip-amount" data-val="1000000">1 Jt</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="txDescription">Uraian / Keterangan Transaksi</label>
+          <input type="text" id="txDescription" placeholder="Contoh: Beli makan siang / Terima gaji" required />
+        </div>
+
+        <div class="form-group">
+          <label for="txNotes">Catatan Tambahan (Opsional)</label>
+          <input type="text" id="txNotes" placeholder="Nomor nota, lokasi, atau rincian..." />
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="txModal">Batal</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitTx">Simpan Transaksi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MODAL 2: MUTASI / TRANSFER ANTAR AKUN KAS & BANK                     -->
+  <!-- =================================================================== -->
+  <div class="modal-backdrop hidden" id="transferModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">🔄 Mutasi / Pindah Dana Antar Akun</h3>
+        <button class="modal-close" data-close="transferModal" type="button">&times;</button>
+      </div>
+      <form id="transferForm" class="form-stack">
+        <p class="modal-helper-note">
+          Mencatat perpindahan uang antar akun (mis. Tarik Tunai ATM ke Dompet atau Top-up E-Wallet) secara otomatis di kedua akun tanpa menggandakan laporan pemasukan/pengeluaran.
+        </p>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="trFromAccount">Dari Akun Asal (Keluar)</label>
+            <select id="trFromAccount" required></select>
+          </div>
+          <div class="form-group">
+            <label for="trToAccount">Ke Akun Tujuan (Masuk)</label>
+            <select id="trToAccount" required></select>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="trDate">Tanggal Mutasi</label>
+            <input type="date" id="trDate" required />
+          </div>
+          <div class="form-group">
+            <label for="trTime">Jam</label>
+            <input type="time" id="trTime" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <label for="trAmount">Nominal Transfer (Rp)</label>
+            <span id="trAmountLivePreview" class="live-amount-preview">Rp 0</span>
+          </div>
+          <input type="number" inputmode="numeric" id="trAmount" min="1" step="1" placeholder="Contoh: 500000" required class="input-lg-amount" />
+        </div>
+
+        <div class="form-group">
+          <label for="trDescription">Keterangan Mutasi</label>
+          <input type="text" id="trDescription" placeholder="Contoh: Tarik Tunai ATM BCA / Top Up GoPay" required />
+        </div>
+
+        <div class="form-group">
+          <label for="trNotes">Catatan Tambahan (Opsional)</label>
+          <input type="text" id="trNotes" placeholder="Catatan referensi..." />
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="transferModal">Batal</button>
+          <button type="submit" class="btn btn-primary">Proses Mutasi Antar Akun</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MODAL 3: TAMBAH / EDIT AKUN KAS / BANK / E-WALLET                    -->
+  <!-- =================================================================== -->
+  <div class="modal-backdrop hidden" id="accountModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title" id="accountModalTitle">Tambah Akun Kas / Bank</h3>
+        <button class="modal-close" data-close="accountModal" type="button">&times;</button>
+      </div>
+      <form id="accountForm" class="form-stack">
+        <input type="hidden" id="accId" />
+
+        <div class="form-group">
+          <label for="accName">Nama Akun</label>
+          <input type="text" id="accName" placeholder="Contoh: Kas Tunai Dompet / Bank Mandiri / GoPay" required />
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="accType">Jenis Penyimpanan</label>
+            <select id="accType" required>
+              <option value="TUNAI">💵 Kas Tunai (Dompet)</option>
+              <option value="BANK">🏦 Rekening Bank</option>
+              <option value="EWALLET">📱 E-Wallet (Dompet Digital)</option>
+              <option value="TABUNGAN">🔐 Tabungan / Dana Darurat</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="accColor">Warna Identitas</label>
+            <input type="color" id="accColor" value="#2563eb" style="height: 40px; padding: 4px;" />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="accNumber">Keterangan / No. Rekening (Opsional)</label>
+            <input type="text" id="accNumber" placeholder="Contoh: 123-456-7890" />
+          </div>
+          <div class="form-group">
+            <label for="accInitialBalance">Saldo Awal Dasar (Rp)</label>
+            <input type="number" inputmode="numeric" id="accInitialBalance" min="0" step="1" value="0" required />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="accountModal">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Akun</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MODAL 4: PANDUAN & LINK AKSES DARI HANDPHONE (WI-FI & LUAR RUMAH)    -->
+  <!-- =================================================================== -->
+  <div class="modal-backdrop hidden" id="mobileAccessModal">
+    <div class="modal-dialog" style="max-width: 560px;">
+      <div class="modal-header">
+        <h3 class="modal-title">📱 Akses Aman dari Handphone (Dalam &amp; Luar Rumah)</h3>
+        <button class="modal-close" data-close="mobileAccessModal" type="button">&times;</button>
+      </div>
+      <div class="form-stack">
+        <!-- BAGIAN 1: AKSES DARI LUAR WI-FI (4G/5G INTERNET) -->
+        <div class="clear-option-card" style="border-color: #93c5fd; background: #eff6ff;">
+          <div class="clear-card-badge" style="background: #dbeafe; color: #1d4ed8;">
+            🌍 OPSI A • AKSES DARI LUAR RUMAH (BEDA WI-FI / DATA SELULER 4G/5G)
+          </div>
+          <h4>🔗 Link HTTPS Publik Aman (Tanpa Satu Wi-Fi)</h4>
+          <p class="clear-card-desc">
+            Gunakan fitur ini saat Anda sedang berada di luar rumah/kantor menggunakan kuota 4G/5G HP (selama PC/Laptop ini menyala dan terhubung ke internet).
+          </p>
+
+          <div id="remoteTunnelStatusBox" style="margin-top: 0.65rem;"></div>
+
+          <div id="remoteTunnelPinPrompt" class="form-group hidden" style="margin-top: 0.6rem; background: #ffffff; padding: 0.65rem; border-radius: 8px; border: 1px solid #bfdbfe;">
+            <label for="tunnelQuickPin" style="color: #1e40af; font-weight: 700;">🔒 Buat PIN Keamanan (Wajib agar orang lain tidak bisa membuka link):</label>
+            <input type="password" inputmode="numeric" id="tunnelQuickPin" placeholder="Masukkan 4 - 8 angka PIN (contoh: 123456)" style="margin-top: 0.3rem;" />
+          </div>
+
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem;">
+            <button type="button" class="btn btn-sm btn-primary" id="btnStartRemoteTunnel" style="flex: 1;">
+              🚀 Aktifkan Link Akses Luar (HTTPS)
+            </button>
+            <button type="button" class="btn btn-sm btn-danger hidden" id="btnStopRemoteTunnel">
+              🛑 Matikan Link Luar
+            </button>
+          </div>
+        </div>
+
+        <!-- BAGIAN 2: AKSES SATU WI-FI / HOTSPOT -->
+        <div class="clear-option-card">
+          <div class="clear-card-badge" style="background: #dcfce7; color: #15803d;">
+            🏠 OPSI B • SAAT DI RUMAH (SATU WI-FI / HOTSPOT HP)
+          </div>
+          <h4>📶 Link Jaringan Lokal (Tanpa Kuota Internet)</h4>
+          <p class="clear-card-desc" style="margin-bottom: 0.6rem;">
+            Jika HP dan PC terhubung ke Wi-Fi atau Hotspot yang sama, buka alamat berikut:
+          </p>
+          <div id="mobileUrlsList" class="mobile-urls-box"></div>
+        </div>
+
+        <div class="mobile-tips-box">
+          <h4>Tips Keamanan saat Diakses dari Luar:</h4>
+          <ol>
+            <li><strong>Enkripsi HTTPS + WAF Aktif:</strong> Koneksi dari luar dienkripsi HTTPS dan tetap dilindungi Anti-SQL Injection &amp; Anti-PHP2Shell.</li>
+            <li><strong>Kunci PIN PBKDF2 + Anti-Brute-Force:</strong> Jika ada pihak asing mencoba menebak PIN Anda 5x di link luar, IP mereka otomatis diblokir.</li>
+          </ol>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-primary" data-close="mobileAccessModal">Selesai &amp; Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MODAL 5: LAYAR KUNCI PIN PRIBADI                                     -->
+  <!-- =================================================================== -->
+  <div class="modal-backdrop hidden" id="pinUnlockModal">
+    <div class="modal-dialog" style="max-width: 390px;">
+      <div class="modal-header">
+        <h3 class="modal-title">🔒 Masukkan PIN Akses Pribadi</h3>
+      </div>
+      <form id="pinUnlockForm" class="form-stack">
+        <p class="modal-helper-note">
+          Aplikasi pembukuan kas ini dilindungi enkripsi PIN PBKDF2 agar hanya perangkat pribadi Anda yang dapat mengaksesnya.
+        </p>
+        <div class="form-group">
+          <label for="unlockPinInput">PIN Keamanan</label>
+          <input type="password" inputmode="numeric" id="unlockPinInput" placeholder="••••••" required class="input-lg-amount" style="text-align:center;letter-spacing:0.25em;" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">🔓 Buka Pembukuan</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MODAL 6: CLEAR DATA (HAPUS DATA SALAH ATAU DATA > 1 BULAN)           -->
+  <!-- =================================================================== -->
+  <div class="modal-backdrop hidden" id="clearDataModal">
+    <div class="modal-dialog" style="max-width: 560px;">
+      <div class="modal-header">
+        <h3 class="modal-title">🧹 Clear &amp; Pembersihan Data Transaksi</h3>
+        <button class="modal-close" data-close="clearDataModal" type="button">&times;</button>
+      </div>
+      <div class="form-stack">
+        <!-- Opsi A: Clear Data yang Sudah Melewati 1 Bulan -->
+        <div class="clear-option-card">
+          <div class="clear-card-badge">OPSI 1 • PEMBERSIHAN RUTIN BULANAN</div>
+          <h4>🗓️ Clear Data yang Sudah Melewati 1 Bulan</h4>
+          <p class="clear-card-desc">
+            Menghapus riwayat transaksi lama yang sudah lewat 1 bulan agar aplikasi tetap ringan dan rapi.
+          </p>
+
+          <div class="form-group" style="margin-top: 0.6rem;">
+            <label for="clearOldMode">Pilih Batas Waktu Data Lama</label>
+            <select id="clearOldMode">
+              <option value="OLDER_THAN_1_MONTH">Transaksi yang sudah melewati 1 bulan (&gt; 30 hari lalu)</option>
+              <option value="BEFORE_THIS_MONTH">Seluruh transaksi sebelum awal bulan ini (Bulan-bulan lalu)</option>
+            </select>
+          </div>
+
+          <div class="checkbox-box" style="margin-top: 0.6rem;">
+            <label class="checkbox-label">
+              <input type="checkbox" id="clearOldRollover" checked />
+              <span>
+                <strong>Pertahankan Saldo Kas/Bank Saat Ini (Tutup Buku Otomatis)</strong>
+                <small>Sangat disarankan: Akumulasi mutasi lama otomatis disimpan ke Saldo Awal akun sehingga jumlah uang di Dompet/Bank Anda tetap 100% akurat.</small>
+              </span>
+            </label>
+          </div>
+
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.75rem;">
+            <button type="button" class="btn btn-sm btn-outline" id="btnBackupPdfBeforeClear">
+              📄 Export PDF Bulan Lalu Dulu
+            </button>
+            <button type="button" class="btn btn-sm btn-danger" id="btnExecuteClearOld" style="flex:1;">
+              🧹 Clear Data &gt; 1 Bulan Sekarang
+            </button>
+          </div>
+        </div>
+
+        <!-- Opsi B: Clear Data yang Salah Input -->
+        <div class="clear-option-card" style="border-color: #fca5a5; background: #fff5f5;">
+          <div class="clear-card-badge" style="background:#fee2e2;color:#b91c1c;">OPSI 2 • KOREKSI KESALAHAN INPUT</div>
+          <h4>❌ Clear Data yang Salah Berdasarkan Tanggal / Akun</h4>
+          <p class="clear-card-desc">
+            Menghapus transaksi yang salah dicatat pada rentang tanggal tertentu dan membatalkan efeknya dari saldo akun.
+            <em>(Tip: Anda juga bisa mencentang kotak di samping transaksi pada tabel Buku Kas lalu klik "Hapus Data Salah Terpilih").</em>
+          </p>
+
+          <div class="form-row-2" style="margin-top: 0.6rem;">
+            <div class="form-group">
+              <label for="clearWrongStart">Dari Tanggal</label>
+              <input type="date" id="clearWrongStart" />
+            </div>
+            <div class="form-group">
+              <label for="clearWrongEnd">Sampai Tanggal</label>
+              <input type="date" id="clearWrongEnd" />
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-top: 0.5rem;">
+            <label for="clearWrongAccount">Pada Akun Kas / Bank</label>
+            <select id="clearWrongAccount">
+              <option value="">Semua Akun</option>
+            </select>
+          </div>
+
+          <button type="button" class="btn btn-sm btn-danger btn-block" id="btnExecuteClearWrong" style="margin-top: 0.75rem;">
+            🗑️ Hapus Data Salah pada Tanggal Tersebut
+          </button>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="clearDataModal">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastContainer" class="toast-container no-print"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
